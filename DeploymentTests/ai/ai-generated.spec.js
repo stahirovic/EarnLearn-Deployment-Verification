@@ -2,11 +2,12 @@
 const { test, expect } = require('@playwright/test');
 
 const baseURL = process.env.BASE_URL;
-const loginPath = process.env.LOGIN_PATH || '/Account/Login';
-const profilePath = process.env.PROFILE_PATH || '/Profile';
+const loginPath = process.env.LOGIN_PATH || '/Identity/Account/Login';
+const profilePath = process.env.PROFILE_PATH || '/Student/Profil';
 
 const email = process.env.TEST_USER_EMAIL;
 const password = process.env.TEST_USER_PASSWORD;
+const userId = process.env.TEST_USER_ID;
 
 // Pomoćna funkcija za prijavu
 async function prijava(page, lozinka) {
@@ -46,7 +47,7 @@ test('AI Smoke 3 - login stranica se otvara',
     async ({ page }) => {
         await page.goto(baseURL + loginPath);
 
-        await expect(page).toHaveURL(/Login/i);
+        await expect(page).toHaveURL(/Identity\/Account\/Login/i);
         await expect(page.locator('body')).toBeVisible();
     });
 
@@ -55,16 +56,16 @@ test('AI Smoke 4 - login forma prikazuje obavezne kontrole',
         await page.goto(baseURL + loginPath);
 
         const emailPolje = page.locator(
-            'input[type="email"], input[name*="Email"]'
-        ).first();
+            'input[type="email"]'
+        );
 
         const lozinkaPolje = page.locator(
             'input[type="password"]'
-        ).first();
+        );
 
         const dugme = page.locator(
-            'button[type="submit"], input[type="submit"]'
-        ).first();
+            'button[type="submit"]'
+        );
 
         await expect(emailPolje).toBeVisible();
         await expect(lozinkaPolje).toBeVisible();
@@ -81,16 +82,10 @@ test('AI Sanity 1 - pogrešna lozinka ne dozvoljava prijavu',
 
         await prijava(page, 'PogresnaLozinka123!');
 
-        const escapedPath = loginPath.replace(
-            /[.*+?^${}()|[\]\\]/g, '\\$&'
-        );
-
-        await expect(page).toHaveURL(
-            new RegExp(escapedPath)
-        );
+        await expect(page).toHaveURL(/Identity\/Account\/Login/i);
 
         await expect(page.locator('body')).toContainText(
-            /invalid|incorrect|wrong|neisprav|pogres|pogreš|greška|greska/i
+            /pogrešan email ili šifra/i
         );
     });
 
@@ -98,10 +93,17 @@ test('AI Sanity 2 - profil prikazuje email nakon prijave',
     async ({ page }) => {
         expect(email).toBeTruthy();
         expect(password).toBeTruthy();
+        expect(userId).toBeTruthy();
 
         await prijava(page, password);
 
-        await page.goto(baseURL + profilePath);
+        // Provjera da je prijava uspješna
+        await expect(page).not.toHaveURL(
+            /Identity\/Account\/Login/i
+        );
+
+        // Otvaranje profila testnog studenta
+        await page.goto(`${baseURL}${profilePath}/${userId}`);
 
         await expect(page.locator('body')).toContainText(email);
     });
