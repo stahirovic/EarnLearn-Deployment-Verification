@@ -4,3 +4,7 @@ obj/
 *.user
 *.suo
 EarnLearn.db
+node_modules/
+playwright-report/
+test-results/
+.env
