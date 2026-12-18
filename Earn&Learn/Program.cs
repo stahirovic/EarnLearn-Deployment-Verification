@@ -23,6 +23,9 @@ builder.Services.AddDefaultIdentity<Korisnik>(options =>
 
 builder.Services.AddControllersWithViews();
 
+// Health check: jednostavna provjera da je aplikacija pokrenuta (koriste je deployment testovi)
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
@@ -55,5 +58,7 @@ app.MapControllerRoute(
 
 app.MapRazorPages()
    .WithStaticAssets();
+
+app.MapHealthChecks("/health");
 
 app.Run();

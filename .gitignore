@@ -4,6 +4,8 @@ obj/
 *.user
 *.suo
 EarnLearn.db
+EarnLearn.db-shm
+EarnLearn.db-wal
 node_modules/
 playwright-report/
 test-results/

@@ -4,7 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "playwright test",
+    "test:smoke": "playwright test --project=smoke",
+    "test:sanity": "playwright test --project=sanity",
+    "report": "playwright show-report"
   },
   "keywords": [],
   "author": "",
