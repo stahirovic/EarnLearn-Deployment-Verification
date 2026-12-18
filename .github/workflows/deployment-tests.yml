@@ -1,0 +1,101 @@
+name: Deployment Verification
+
+# Kada se workflow pokrece: push na main, pull request prema main i rucno (dugme "Run workflow")
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deployment-tests:
+    runs-on: ubuntu-latest
+
+    # Varijable dostupne svim koracima; podaci testnog korisnika dolaze iz GitHub Secrets
+    env:
+      BASE_URL: http://localhost:5121
+      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+
+    steps:
+      - name: Preuzimanje repozitorija
+        uses: actions/checkout@v4
+
+      # ---------- Earn&Learn aplikacija ----------
+      - name: Instalacija .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build Earn&Learn
+        run: dotnet build "Earn&Learn/Earn&Learn.csproj" -c Release
+
+      - name: Pokretanje Earn&Learn u pozadini
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+        run: nohup dotnet run --project "Earn&Learn/Earn&Learn.csproj" -c Release --no-build --no-launch-profile --urls http://localhost:5121 > app.log 2>&1 &
+
+      - name: Cekanje da aplikacija bude dostupna
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5121/health > /dev/null; then
+              echo "Aplikacija je dostupna nakon $((i * 2)) s"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Aplikacija se nije pokrenula u roku od 120 s. Log aplikacije:"
+          cat app.log
+          exit 1
+
+      # ---------- Playwright ----------
+      - name: Instalacija Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: DeploymentTests/package-lock.json
+
+      - name: Instalacija npm paketa
+        working-directory: DeploymentTests
+        run: npm ci
+
+      - name: Instalacija Playwright browsera
+        working-directory: DeploymentTests
+        run: npx playwright install --with-deps chromium
+
+      # ---------- Testovi ----------
+      - name: Smoke testovi
+        working-directory: DeploymentTests
+        run: npx playwright test --project=smoke
+
+      - name: Smoke izvjestaj
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-report
+          path: DeploymentTests/playwright-report/
+          if-no-files-found: ignore
+
+      # Sanity se izvrsava samo ako su Smoke testovi prosli (zadano ponasanje GitHub Actions)
+      - name: Sanity testovi
+        id: sanity
+        working-directory: DeploymentTests
+        run: npx playwright test --project=sanity
+
+      - name: Sanity izvjestaj
+        if: always() && steps.sanity.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanity-report
+          path: DeploymentTests/playwright-report/
+          if-no-files-found: ignore
+
+      - name: Log aplikacije
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-log
+          path: app.log
+          if-no-files-found: ignore
