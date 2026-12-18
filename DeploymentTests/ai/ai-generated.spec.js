@@ -93,7 +93,6 @@ test('AI Sanity 2 - profil prikazuje email nakon prijave',
     async ({ page }) => {
         expect(email).toBeTruthy();
         expect(password).toBeTruthy();
-        expect(userId).toBeTruthy();
 
         await prijava(page, password);
 
@@ -102,8 +101,9 @@ test('AI Sanity 2 - profil prikazuje email nakon prijave',
             /Identity\/Account\/Login/i
         );
 
-        // Otvaranje profila testnog studenta
-        await page.goto(`${baseURL}${profilePath}/${userId}`);
+        // Otvaranje profila prijavljenog korisnika
+        // (ispravka: profil po ID-u ne radi u CI-ju jer se ID mijenja sa svakom novom bazom)
+        await page.goto(`${baseURL}/Profil`);
 
         await expect(page.locator('body')).toContainText(email);
     });
