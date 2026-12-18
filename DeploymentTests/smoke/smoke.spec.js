@@ -5,7 +5,7 @@ test.describe('Smoke testovi - Earn&Learn', () => {
   test('S1: Početna stranica se uspješno otvara', async ({ page }) => {
     const response = await page.goto('/');
     expect(response.status()).toBe(200);
-    await expect(page).toHaveTitle('Početna - Earn&Learn');
+    await expect(page).toHaveTitle('Pogresan naslov'); // NAMJERNA GRESKA za demonstraciju neuspjesnog runa
   });
 
   test('S2: Login stranica je dostupna', async ({ page }) => {
